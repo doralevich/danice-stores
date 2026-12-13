@@ -1,6 +1,7 @@
 "use server";
 
 import { contactTopics } from "./topics";
+import { mailFetch, mailKey } from "@/lib/mail-transport";
 
 export type ContactState = {
   status: "idle" | "sent" | "error";
@@ -43,7 +44,8 @@ export async function sendContact(
   // Delivery goes through Mandrill (Mailchimp Transactional), configured with
   // environment variables in Vercel: MANDRILL_API_KEY, CONTACT_TO_EMAIL,
   // CONTACT_FROM_EMAIL. The from address must be on a domain verified in Mandrill.
-  const { MANDRILL_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL } = process.env;
+  const { CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL } = process.env;
+  const MANDRILL_API_KEY = mailKey();
   if (!MANDRILL_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {
     return {
       status: "error",
@@ -55,7 +57,7 @@ export async function sendContact(
   }
 
   try {
-    const response = await fetch("https://mandrillapp.com/api/1.0/messages/send", {
+    const response = await mailFetch("https://mandrillapp.com/api/1.0/messages/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
